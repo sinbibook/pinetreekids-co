@@ -60,8 +60,9 @@
     this.setCopySlot('[data-reservation-subtitle]', about.description || '예약정보');
 
     // 본문은 `usageGuide` → `reservationGuide` → `checkInOutInfo` 순으로 고른다.
+    // ⚠️ usageGuide 뒤에 붙는 채널 문구 블록은 걷어낸다 (base-mapper stripChannelBlocks)
     var guide = this.firstText(
-      property.usageGuide,
+      this.stripChannelBlocks(property.usageGuide),
       property.reservationGuide,
       property.checkInOutInfo
     );

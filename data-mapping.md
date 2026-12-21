@@ -91,6 +91,9 @@ PET 때처럼 "색이 갈린다"고 오판하지 말 것 — 색 집합을 비�
   백오피스에 로고 슬롯이 2개가 되면 그때 원본 방식으로 되돌린다.
 
   텍스트 폴백은 이미지 → 숙소 영문명 → placeholder **3단**이다.
+  로고 슬롯이 비면 **영문명 글자**(Pacifico 24px, 2줄까지 접힘)를 헤더 `.logo_text` · 푸터 `.ft_logo .en` 에 세운다.
+  원본에 로고 이미지 없이 영문명 글자만 쓰는 업체가 있다(cnblueyeosu.kr). 예전엔 '로고' placeholder 를 먼저
+  세웠는데, 임포트 후 원본에 없던 빈 로고 블록이 보여 텍스트를 우선한다 (2026-12-07). placeholder 는 숙소명까지 비었을 때만.
 - **푸터 로고를 우측 끝에 고정했다.** 원본은 `.tel` / `.info_box` / `.ft_logo` 셋을
   **폭 없는 `inline-block`** 으로 흘려보낸다. `.ft_logo` 는 `text-align:center` 뿐이라
   가장 넓은 자식(숙소명 `<p>`)만큼 폭이 벌어지고, 이름이 길면 로고가 복사권 줄 옆까지
@@ -372,6 +375,12 @@ CSS 가 그 값으로 `.ft_btn_reserve` 의 `bottom` 두 수치를 재현한다.
 | `.main_special` 시설 슬라이더 | `closing` (문구) + `property.facilities[]` (카드) | `data-index-special-section` / `-title` / `-description` / `-list` |
 | `.main_bnr` 4타일 내비 | `essence` | `data-index-bnr-title` / `-description` / `-list` |
 | `.main_fixed` 패럴랙스 밴드 | `gallery` | `data-index-fixed-section` / `-caption` / `-bg` |
+
+⚠️ 객실이 **2개 이하**이면 객실 미리보기(index · layout-map)에 Swiper 를 걸지 않고 카드를 고정 배치한다
+(`js/common.js` freezeRoomList → `.tpl-room-static`, PC 한 줄 N칸). 원본 dukepension.com(객실 2개) 기준, 2026-12-07.
+639px 이하 모바일은 고정하지 않고 1장씩 넘기는 슬라이더(첫 카드부터 · rewind)로 둔다. 1개면 넘길 게 없어 화살표가 숨는다.
+화면 폭이 639/640 경계를 넘으면 다시 고른다(watchRoomMobile).
+⚠️ 푸터 로고는 `height:auto; max-height:80px`(640px 이하 60px) — 높이 고정이면 칸 폭 260px 에 막혀 가로로 긴 로고가 세로로 늘어났다(2026-12-07).
 
 ⚠️ **index 히어로에는 문구 자리가 없다.** `.main_visual` 은 슬라이드 + 화살표 + `fraction` 페이징뿐이고
 `.visual_txt` 가 없다(그건 서브 히어로 전용이다). `hero.title` / `hero.description` 은

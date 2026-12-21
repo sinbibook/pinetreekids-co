@@ -179,12 +179,15 @@ window.TplSwiper = (function () {
   // 슬라이드가 화면에 다 들어와 넘길 게 없으면 화살표 영역을 숨긴다.
   // Swiper 의 watchOverflow(기본 on)가 그 상태를 isLocked / lock·unlock 이벤트로 알려준다.
   // 브레이크포인트마다 slidesPerView 가 달라 잠김 여부가 바뀌므로 resize 에도 다시 본다.
+  // ⚠️ 화살표는 prev·next 두 개라 querySelectorAll 로 모두 숨긴다 (예전엔 prev 만 숨어 next 가 남았다).
   function bindLockHide(swiper, selector) {
-    var target = document.querySelector(selector);
-    if (!target || !swiper) return;
+    var targets = document.querySelectorAll(selector);
+    if (!targets.length || !swiper) return;
 
     function sync() {
-      target.style.display = swiper.isLocked ? 'none' : '';
+      targets.forEach(function (t) {
+        t.style.display = swiper.isLocked ? 'none' : '';
+      });
     }
 
     swiper.on('lock', sync);
@@ -223,6 +226,13 @@ window.TplSwiper = (function () {
   // ⚠️ 원본 `initialSlide:1` 은 `loop` 와 함께 쓰여 첫 화면에 둘째 카드가 가운데
   //    오도록 한 것이다. 카드 수가 적으면 의미가 없어지지만 원본 그대로 둔다.
   function initRoomList(key, selector, extra) {
+    // 화면 폭이 모바일↔PC 경계를 넘으면 고정 배치/슬라이더를 다시 고른다 (키마다 한 번만 건다)
+    watchRoomMobile(key, function () {
+      initRoomList(key, selector, extra);
+    });
+    // 객실이 2개 이하이면 PC 에서는 슬라이더를 걸지 않고 카드를 고정 배치한다 (아래 freezeRoomList)
+    if (freezeRoomList(key, selector, selector + ' .swiper-arw')) return null;
+    var few = isFewRooms(selector);
     var opts = {
       loop: true,
       roundLengths: true,
@@ -242,12 +252,78 @@ window.TplSwiper = (function () {
       },
       lockHide: selector + ' .swiper-arw'
     };
+    // 모바일에서 객실이 2개 이하면 한 장씩 넘기는 슬라이더로 둔다.
+    // loop 는 init 이 끄므로(슬라이드 수 ≤ slidesPerView 3) 첫 카드부터 보이고,
+    // 마지막 카드 다음에 멈추지 않도록 rewind 로 처음으로 돌아간다.
+    if (few) {
+      opts.initialSlide = 0;
+      opts.rewind = true;
+    }
     if (extra) {
       Object.keys(extra).forEach(function (k) {
         opts[k] = extra[k];
       });
     }
     return init(key, selector, opts);
+  }
+
+  // 객실 카드 고정 배치 — 객실이 ROOM_STATIC_MAX(2)개 이하일 때.
+  // 원본 dukepension.com(객실 2개)은 화살표를 주석 처리하고 slidesPerView 2 로 두 장을
+  // 한 줄에 꽉 채운다. 템플릿은 3칸 슬라이더라 2장이 왼쪽에 붙고 빈 칸 + 화살표가 남았다.
+  // 그래서 2개 이하이면 Swiper 를 아예 만들지 않고 `.tpl-room-static` 으로 CSS 가 배치한다
+  // (PC 한 줄 N칸 — style.css 「객실 카드 고정 배치」). 639px 이하 모바일은 고정하지 않고
+  // 원본 breakpoints 그대로 1장씩 넘기는 슬라이더를 만든다 (initRoomList · watchRoomMobile).
+  // 슬라이드가 없거나(매핑 전) 3개 이상이면 false — 평소처럼 슬라이더를 만든다.
+  // ⚠️ 미리보기에서 객실 수가 바뀌어 다시 불릴 수 있어 이전 인스턴스·클래스를 매번 정리한다.
+  var ROOM_STATIC_MAX = 2;
+  // 모바일 = Swiper breakpoints 가 1장씩 보여 주는 639px 이하 (640:2 경계와 같다)
+  var ROOM_MOBILE_QUERY = '(max-width: 639px)';
+  var roomMobileWatched = {};
+  function isRoomMobile() {
+    return !!(window.matchMedia && window.matchMedia(ROOM_MOBILE_QUERY).matches);
+  }
+  function watchRoomMobile(key, rerun) {
+    if (roomMobileWatched[key] || !window.matchMedia) return;
+    roomMobileWatched[key] = true;
+    var mq = window.matchMedia(ROOM_MOBILE_QUERY);
+    var onChange = function () {
+      if (isFewRooms(roomMobileWatched[key + ':selector'])) rerun();
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  }
+  function isFewRooms(selector) {
+    var el = selector && document.querySelector(selector);
+    if (!el) return false;
+    var count = el.querySelectorAll('.swiper-slide').length;
+    return count > 0 && count <= ROOM_STATIC_MAX;
+  }
+  function freezeRoomList(key, selector, arrows) {
+    roomMobileWatched[key + ':selector'] = selector;
+    var el = document.querySelector(selector);
+    if (!el) return false;
+    // 모바일에서는 고정 배치하지 않고 1장씩 슬라이더로 보여 준다 (2026-12-07 요청)
+    var freeze = isFewRooms(selector) && !isRoomMobile();
+    el.classList.toggle('tpl-room-static', freeze);
+    if (!freeze) {
+      document.querySelectorAll(arrows).forEach(function (a) {
+        a.style.display = '';
+      });
+      return false;
+    }
+    [instances[key], el.swiper].forEach(function (sw) {
+      if (!sw) return;
+      try {
+        sw.destroy(true, true);
+      } catch {
+        /* 이미 파괴된 인스턴스 무시 */
+      }
+    });
+    delete instances[key];
+    document.querySelectorAll(arrows).forEach(function (a) {
+      a.style.display = 'none';
+    });
+    return true;
   }
 
   // 시설 슬라이더 — index `.main_special`.

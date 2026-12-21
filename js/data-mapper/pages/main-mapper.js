@@ -158,7 +158,7 @@
           a.href = bookingUrl;
           a.target = '_blank';
           a.rel = 'noopener';
-          a.textContent = '실시간 예약';
+          a.textContent = '예약하기';
           btnWrap.appendChild(a);
           txtBox.appendChild(btnWrap);
         }
