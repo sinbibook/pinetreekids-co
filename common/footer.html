@@ -1,6 +1,7 @@
 <!-- 원본 리우네.kr 의 `.footer_wrap` 마크업.
      ⚠️ 원본은 `.ft_logo` 에 `<img>` 와 `<p>`(숙소명)를 같이 둔다.
-        (`<p class="en">` 영문명 줄은 원본에서 주석 처리돼 있다 — 싣지 않는다.) -->
+        `<p class="en">` 영문명 줄은 로고가 비었을 때만 매퍼가 채워 보인다
+        (원본 리우네는 주석 처리, cnblueyeosu 는 로고 이미지 대신 이 줄을 쓴다). -->
 <div class="footer_wrap">
   <div class="inner">
     <div class="footer">
@@ -77,6 +78,7 @@
       </div>
       <div class="ft_logo">
         <img src="data:," alt="" data-logo-image />
+        <p class="en" style="display: none"></p>
         <p data-footer-property-name></p>
       </div>
     </div>

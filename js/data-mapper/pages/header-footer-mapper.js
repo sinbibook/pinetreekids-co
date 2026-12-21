@@ -77,7 +77,7 @@
 
   // 로고 이미지 / 텍스트 폴백.
   // 템플릿에 고정 로고 파일을 두지 않으므로 3단으로 떨어뜨린다.
-  //   homepage.images[0].logo[isSelected] → 숙소명 텍스트 → placeholder
+  //   homepage.images[0].logo[isSelected] → 숙소 영문명(없으면 한글명) 텍스트 → placeholder
   //
   // 원본(luxjay/gioia)의 로고 자리는 2곳이다.
   //   .header .logo    = 헤더 (히어로 위 absolute, 스크롤해도 반전되지 않는다)
@@ -86,7 +86,8 @@
   HeaderFooterMapper.prototype.applyLogo = function (host, logoUrl, name, nameEn) {
     if (!host) return;
     var img = host.querySelector('[data-logo-image]');
-    var textEl = host.querySelector('.logo_text');
+    // 헤더는 `.logo_text`, 푸터는 `.en`(원본 푸터의 영문명 줄) 이 텍스트 자리다
+    var textEl = host.querySelector('.logo_text, .en');
     var subEl = host.querySelector('.logo_sub');
     if (!img) return;
 
@@ -113,14 +114,27 @@
       return;
     }
 
-    // ⚠️ **로고 슬롯이 비어 있으면 placeholder 를 먼저 세운다.**
-    //    다른 템플릿은 「이미지 → 숙소명 텍스트 → placeholder」 순인데, 이 스킨은
-    //    로고가 **헤더 정중앙 절대배치**(`left:50%`)라 텍스트가 들어가면 좌우 메뉴
-    //    사이에 글자만 떠서 어색하고, 무엇보다 **업주가 로고를 넣을 자리인 줄 모른다.**
-    //    매핑 위치를 알리는 것이 우선이다. (사용자 판단 2026-09-16)
-    //
-    //    텍스트 폴백(`.logo_text` / `.logo_sub`)은 **URL 이 있는데 죽었을 때**만 쓴다
-    //    — 위 `setImage` 의 onFail 분기가 그 경우다. 깨진 아이콘보다는 숙소명이 낫다.
+    // 로고 슬롯이 비어 있으면 **숙소 영문명 글자**로 세운다.
+    //   원본 KIDS 스킨도 로고 이미지 없이 영문명을 Pacifico 글자로 쓰는 업체가 있다
+    //   (cnblueyeosu.kr — 헤더 `.logo a` 에 영문명 2줄, 푸터 `.ft_logo .en`).
+    //   예전엔 업주에게 자리를 알리려고 '로고' placeholder 를 먼저 세웠는데(2026-09-16),
+    //   임포트 후 원본에 없던 빈 로고 블록이 보이게 돼 텍스트를 우선한다 (2026-12-07 요청).
+    //   한글 부제(.logo_sub)는 원본 헤더에 없어서 이 경우엔 숨긴다 — 푸터 한글명 줄은 그대로.
+    var label = nameEn || name;
+    if (label) {
+      img.classList.remove('empty-image-placeholder');
+      img.setAttribute('src', 'data:,');
+      img.alt = '';
+      img.style.display = 'none';
+      if (textEl) {
+        textEl.textContent = label;
+        textEl.style.display = '';
+      }
+      if (subEl) subEl.style.display = 'none';
+      return;
+    }
+
+    // 숙소명까지 비어 있을 때만 매핑 위치를 알리는 placeholder 를 세운다.
     // ⚠️ 로고 슬롯은 높이가 55px(모바일 30px)로 작다. 기본 비율(0.05)이면 글씨가
     //    2~3px 로 뭉개져 점처럼 보인다. 비율을 키우고 캔버스도 로고 비율(2:1)로 맞춘다.
     ImageHelpers.applyPlaceholder(img, '로고', { w: 240, h: 120, fontRatio: 0.26 });

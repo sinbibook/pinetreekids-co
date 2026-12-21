@@ -3126,12 +3126,32 @@ html[data-social='on'] .header .hd_lnb .hd_lnb02 {
 .header .logo img[src='data:,'] {
   display: none;
 }
+/* 로고 이미지가 없을 때의 영문명 글자.
+   ⚠️ 글자 로고를 쓰는 원본(cnblueyeosu.kr)은 `.logo a` 24px 이다. 스킨 기본 34px 는 이미지 로고
+      업체(리우네) 값이라, 영문명이 길면(CNBLUE Kids Family Oceanview Pension) 2줄이 헤더(83px)를 넘친다.
+      폭을 묶어 2줄로 접는다 — 원본도 `<br>` 로 2줄을 쓴다. */
 .header .logo .logo_text {
   display: block;
-  font-size: 34px;
-  line-height: 1;
+  font-size: 24px;
+  line-height: 1.3;
   font-family: 'Pacifico', cursive;
   color: inherit;
+  width: max-content;
+  max-width: 300px;
+  white-space: normal;
+  word-break: keep-all;
+}
+@media only screen and (max-width: 1023px) {
+  .header .logo .logo_text {
+    font-size: 20px;
+    max-width: 60vw;
+    text-align: left;
+  }
+}
+@media only screen and (max-width: 479px) {
+  .header .logo .logo_text {
+    font-size: 16px;
+  }
 }
 .header .logo .logo_sub {
   display: block;
@@ -3332,6 +3352,13 @@ img.empty-image-placeholder {
 .footer_wrap .ft_logo p {
   word-break: keep-all;
 }
+/* 로고가 비었을 때 매퍼가 채우는 영문명 줄 — 글자 로고 원본(cnblueyeosu.kr) 값 24px.
+   스킨 기본 40px 이면 260px 칸에서 4줄로 늘어진다. */
+.footer_wrap .ft_logo .en {
+  font-size: 24px;
+  line-height: 1.3;
+  margin-top: 0;
+}
 
 /* ── 상담하기 플로팅 버튼 ──────────────────────────────────
    ⚠️ 원본 CSS 에는 `#talk_custom_button` 규칙이 **하나도 없다.**
@@ -3443,5 +3470,37 @@ html[data-consult='off'] .ft_btn_reserve.on {
     right: 0;
     width: auto;
     text-align: center;
+  }
+}
+
+/* ── 객실 카드 고정 배치 (객실 2개 이하, 2026-12-07 요청) ─────────────────
+   js/common.js freezeRoomList 가 Swiper 를 만들지 않고 `.tpl-room-static` 을 붙인다.
+   원본 dukepension.com(객실 2개)처럼 PC 는 한 줄에 꽉 채워 나란히(slidesPerView 2 와 같은 폭),
+   639px 이하 모바일은 고정 배치하지 않고 1장씩 넘기는 슬라이더로 둔다(클래스가 안 붙음).
+   1개면 반 폭으로 가운데 둔다.
+   카드 안쪽 여백(.swiper-slide padding)과 컨테이너 음수 마진은 원본 그대로 쓴다. */
+.main_room .swiper-container.tpl-room-static .swiper-wrapper {
+  flex-wrap: wrap;
+  justify-content: center;
+  transform: none !important;
+}
+.main_room .swiper-container.tpl-room-static .swiper-slide {
+  flex: 0 0 50%;
+  width: 50%;
+}
+
+/* ── 푸터 로고 비율 (dukepension 요청 2026-12-07 「푸터 이미지 늘어짐」) ─────────
+   위 「로고 크기」 블록은 `height:80px` 고정 + `width:auto` 인데, `.ft_logo` 칸 폭(260px)에
+   `max-width:100%` 가 걸려 가로로 긴 로고(240×61 → 315×80 이 돼야 함)는 폭만 260px 로 잘려
+   **세로로 늘어났다.** 높이를 상한(max-height)으로 바꿔 비율을 지킨다 —
+   작은 로고는 원본 크기 그대로, 큰 로고는 80px(640px 이하 60px) 안에서 줄어든다. */
+.footer_wrap .ft_logo img {
+  height: auto;
+  max-height: 80px;
+  max-width: 100%;
+}
+@media only screen and (max-width: 640px) {
+  .footer_wrap .ft_logo img {
+    max-height: 60px;
   }
 }
